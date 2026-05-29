@@ -1,0 +1,9 @@
+{
+  "name": "pulldown-cmark",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --package pulldown-cmark"
+  }
+}

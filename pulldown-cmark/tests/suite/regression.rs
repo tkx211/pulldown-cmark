@@ -3400,10 +3400,10 @@ fn regression_test_213() {
 "##;
     let expected = r##"<p><a href="https://en.wikipedia.org">id</a>[]</p>
 "##;
-  
+
     test_markdown_html(original, expected, false, false, false, false, false, false, false);
 }
-  
+
 #[test]
 fn regression_test_214() {
     let original = r##"[a](https://example.com"test")

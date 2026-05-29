@@ -1,0 +1,185 @@
+Run this with `cargo test --features gen-tests suite::shortcodes`.
+
+# Azure DevOps wiki shortcodes
+
+Two block-level "shortcode" markers are recognised: `[[_TOC_]]` (table of
+contents) and `[[_TOSP_]]` (table of subpages). They are emitted as
+`Event::Shortcode(_)` and by default produce no HTML output (a renderer
+can substitute its own content).
+
+These markers are always enabled in this fork and require no option flag.
+
+## Recognition rules
+
+The marker must appear on a line of its own. Optional spaces or tabs may
+follow the closing `]]`, but no other content is permitted on the line.
+Matching is case-sensitive — only the uppercase form is recognised.
+
+A standalone `[[_TOC_]]` produces no HTML by default:
+
+```````````````````````````````` example
+[[_TOC_]]
+.
+````````````````````````````````
+
+Same for `[[_TOSP_]]`:
+
+```````````````````````````````` example
+[[_TOSP_]]
+.
+````````````````````````````````
+
+Trailing spaces and tabs on the line are allowed:
+
+```````````````````````````````` example
+[[_TOC_]]   
+.
+````````````````````````````````
+
+```````````````````````````````` example
+[[_TOSP_]]	
+.
+````````````````````````````````
+
+Markers can appear between other blocks and disappear from HTML output
+while the surrounding blocks are unaffected:
+
+```````````````````````````````` example
+# Title
+
+[[_TOC_]]
+
+Some text
+.
+<h1>Title</h1>
+<p>Some text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+# Heading
+
+[[_TOSP_]]
+
+Paragraph below.
+.
+<h1>Heading</h1>
+<p>Paragraph below.</p>
+````````````````````````````````
+
+Both markers may coexist in the same document:
+
+```````````````````````````````` example
+[[_TOC_]]
+
+[[_TOSP_]]
+.
+````````````````````````````````
+
+## Non-recognition rules
+
+Only the uppercase form is recognised. Lower or mixed case is treated as
+ordinary paragraph text:
+
+```````````````````````````````` example
+[[_toc_]]
+.
+<p>[[<em>toc</em>]]</p>
+````````````````````````````````
+
+```````````````````````````````` example
+[[_Tosp_]]
+.
+<p>[[<em>Tosp</em>]]</p>
+````````````````````````````````
+
+The marker is only a shortcode when it stands alone in its block.
+Any other text before or after it on the same line disqualifies it:
+
+```````````````````````````````` example
+hello [[_TOC_]]
+.
+<p>hello [[<em>TOC</em>]]</p>
+````````````````````````````````
+
+```````````````````````````````` example
+[[_TOC_]] hello
+.
+<p>[[<em>TOC</em>]] hello</p>
+````````````````````````````````
+
+It does NOT interrupt an open paragraph. A line immediately following
+paragraph text becomes part of that paragraph (joined by a soft break),
+even if the line would otherwise look like a shortcode:
+
+```````````````````````````````` example
+foo
+[[_TOC_]]
+bar
+.
+<p>foo
+[[<em>TOC</em>]]
+bar</p>
+````````````````````````````````
+
+After a blank line the parser is at a fresh block position, so the
+marker is recognised again:
+
+```````````````````````````````` example
+foo
+
+[[_TOC_]]
+
+bar
+.
+<p>foo</p>
+<p>bar</p>
+````````````````````````````````
+
+Inside an indented code block the marker is just literal code:
+
+```````````````````````````````` example
+    [[_TOC_]]
+.
+<pre><code>[[_TOC_]]
+</code></pre>
+````````````````````````````````
+
+Inside a fenced code block, likewise:
+
+```````````````````````````````` example
+```
+[[_TOSP_]]
+```
+.
+<pre><code>[[_TOSP_]]
+</code></pre>
+````````````````````````````````
+
+Inside inline code, likewise:
+
+```````````````````````````````` example
+`[[_TOC_]]`
+.
+<p><code>[[_TOC_]]</code></p>
+````````````````````````````````
+
+Inside a blockquote, the marker is still recognised as a block-level
+shortcode (it produces no HTML, leaving an empty blockquote):
+
+```````````````````````````````` example
+> [[_TOC_]]
+.
+<blockquote>
+</blockquote>
+````````````````````````````````
+
+Inside a list item, similarly — the item is present but its shortcode
+content is invisible:
+
+```````````````````````````````` example
+- [[_TOC_]]
+.
+<ul>
+<li></li>
+</ul>
+````````````````````````````````

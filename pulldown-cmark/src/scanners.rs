@@ -28,7 +28,7 @@ use memchr::{memchr, memchr2};
 pub(crate) use crate::puncttable::{is_ascii_punctuation, is_punctuation};
 use crate::{
     entities, parse::HtmlScanGuard, strings::CowStr, Alignment, BlockQuoteKind, HeadingLevel,
-    LinkType,
+    LinkType, ShortcodeKind,
 };
 
 // sorted for binary search
@@ -1606,4 +1606,47 @@ mod test {
             assert!(scan_email(email, 1).is_none());
         }
     }
+}
+
+/// All recognized `[[_MARKER_]]` shortcodes.
+/// Add new entries here and in [`ShortcodeKind`] to extend.
+const SHORTCODE_TABLE: &[(&[u8], ShortcodeKind)] = &[
+    (b"[[_TOC_]]", ShortcodeKind::TableOfContents),
+    (b"[[_TOSP_]]", ShortcodeKind::TableOfSubpages),
+];
+
+/// Scan for a recognised `[[_…_]]` shortcode marker that stands alone on a line.
+///
+/// The match is case-sensitive (Azure DevOps wiki requires the literal
+/// uppercase form). The marker must be followed only by optional spaces/tabs
+/// and then end-of-line or end-of-input. Returns `(bytes_consumed, kind)`
+/// on success — `bytes_consumed` includes the trailing newline if present.
+pub(crate) fn scan_shortcode_marker(bytes: &[u8]) -> Option<(usize, ShortcodeKind)> {
+    for &(pattern, kind) in SHORTCODE_TABLE {
+        if bytes.get(..pattern.len()) != Some(pattern) {
+            continue;
+        }
+        let mut ix = pattern.len();
+        // skip optional trailing whitespace
+        while let Some(&b' ' | &b'\t') = bytes.get(ix) {
+            ix += 1;
+        }
+        // must be at end of input or followed by a newline
+        let consumed = match bytes.get(ix) {
+            None => Some(ix),
+            Some(&b'\n') => Some(ix + 1),
+            Some(&b'\r') => {
+                if bytes.get(ix + 1) == Some(&b'\n') {
+                    Some(ix + 2)
+                } else {
+                    Some(ix + 1)
+                }
+            }
+            _ => None,
+        };
+        if let Some(n) = consumed {
+            return Some((n, kind));
+        }
+    }
+    None
 }

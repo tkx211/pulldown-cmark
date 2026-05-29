@@ -159,6 +159,9 @@ where
                 TaskListMarker(false) => {
                     self.write("<input disabled=\"\" type=\"checkbox\"/>\n")?;
                 }
+                Shortcode(_) => {
+                    // By default, no HTML output for shortcode markers.
+                }
             }
         }
         Ok(())
@@ -553,6 +556,7 @@ where
                 }
                 TaskListMarker(true) => self.write("[x]")?,
                 TaskListMarker(false) => self.write("[ ]")?,
+                Shortcode(_) => {}
             }
         }
         Ok(())

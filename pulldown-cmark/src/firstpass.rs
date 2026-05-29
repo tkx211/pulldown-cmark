@@ -148,7 +148,9 @@ impl<'a, 'b> FirstPass<'a, 'b> {
                     if let Some(task_list_marker) = task_list_marker {
                         if let Some(n) = scan_blank_line(&bytes[task_list_marker.end..]) {
                             self.tree.append(task_list_marker);
-                            self.begin_list_item = Some(task_list_marker.end + n);
+                            // Don't set begin_list_item here: the task list marker
+                            // is content, so this item is not empty and should
+                            // retain its indent for continuation lines.
                             return task_list_marker.end + n;
                         } else {
                             line_start.scan_all_space();
@@ -361,6 +363,15 @@ impl<'a, 'b> FirstPass<'a, 'b> {
 
         if let Some(n) = scan_blank_line(&bytes[ix..]) {
             if let Some(node_ix) = self.tree.peek_up() {
+                // Check if this list item has only a task list marker as content.
+                // In that case, a blank line should not mark the list as loose,
+                // since the task marker is inline content, not a block-level element.
+                let is_task_only_list_item =
+                    matches!(self.tree[node_ix].item.body, ItemBody::ListItem(_))
+                        && self.tree[node_ix].child.map_or(false, |c| {
+                            matches!(self.tree[c].item.body, ItemBody::TaskListMarker(_))
+                                && self.tree[c].next.is_none()
+                        });
                 match &mut self.tree[node_ix].item.body {
                     ItemBody::Container(..) => (),
                     ItemBody::BlockQuote(..) => (),
@@ -373,6 +384,11 @@ impl<'a, 'b> FirstPass<'a, 'b> {
                         // there are between this one and the next one, it cannot nest anything
                         // else, so its indentation should not be subtracted from the line start.
                         *indent = 0;
+                    }
+                    _ if is_task_only_list_item => {
+                        // Don't set last_line_blank: a blank line after a task
+                        // list marker (e.g. `- [ ]\n`) should not make the list
+                        // loose.
                     }
                     _ => {
                         self.last_line_blank = true;
@@ -491,6 +507,17 @@ impl<'a, 'b> FirstPass<'a, 'b> {
         }
 
         let ix = start_ix + line_start.bytes_scanned();
+
+        // Detect [[_…_]] shortcode markers (e.g. [[_TOC_]], [[_TOSP_]])
+        if let Some((end, kind)) = scan_shortcode_marker(&bytes[ix..]) {
+            self.finish_list(start_ix);
+            self.tree.append(Item {
+                start: ix,
+                end: ix + end,
+                body: ItemBody::Shortcode(kind),
+            });
+            return ix + end;
+        }
 
         self.parse_paragraph(ix, None)
     }

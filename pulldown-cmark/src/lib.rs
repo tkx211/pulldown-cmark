@@ -175,6 +175,21 @@ pub enum MetadataBlockKind {
     PlusesStyle,
 }
 
+/// Shortcode marker kind.
+///
+/// Represents recognized `[[_…_]]` shortcodes that stand alone on a line
+/// (Azure DevOps wiki style). To add a new shortcode, add a variant here
+/// **and** a corresponding entry in the `SHORTCODE_TABLE` array in
+/// `scanners.rs`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub enum ShortcodeKind {
+    /// `[[_TOC_]]` — table of contents placeholder.
+    TableOfContents,
+    /// `[[_TOSP_]]` — table of subpages placeholder.
+    TableOfSubpages,
+}
+
 /// Tags for elements that can contain other elements.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
@@ -649,6 +664,13 @@ pub enum Event<'a> {
     /// - [x] checked
     /// ```
     TaskListMarker(bool),
+    /// An Azure DevOps wiki-style shortcode placeholder that appears alone on
+    /// a line, such as `[[_TOC_]]` or `[[_TOSP_]]`.
+    ///
+    /// By default, no HTML output is generated for this event.
+    /// Consumers can listen for this event and render their own replacement
+    /// (e.g. an actual table of contents).
+    Shortcode(ShortcodeKind),
 }
 
 impl<'a> Event<'a> {
@@ -667,6 +689,7 @@ impl<'a> Event<'a> {
             Event::HardBreak => Event::HardBreak,
             Event::Rule => Event::Rule,
             Event::TaskListMarker(b) => Event::TaskListMarker(b),
+            Event::Shortcode(k) => Event::Shortcode(k),
         }
     }
 }

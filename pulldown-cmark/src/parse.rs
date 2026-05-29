@@ -41,7 +41,7 @@ use crate::{
     strings::CowStr,
     tree::{Tree, TreeIndex},
     Alignment, BlockQuoteKind, CodeBlockKind, ContainerKind, Event, HeadingLevel, LinkType,
-    MetadataBlockKind, Options, Tag, TagEnd,
+    MetadataBlockKind, Options, ShortcodeKind, Tag, TagEnd,
 };
 
 // Allowing arbitrary depth nested parentheses inside link destinations
@@ -120,6 +120,7 @@ pub(crate) enum ItemBody {
     ListItem(usize),                        // indent level
     FootnoteDefinition(CowIndex),
     MetadataBlock(MetadataBlockKind),
+    Shortcode(ShortcodeKind),
 
     // Definition lists
     DefinitionList(bool), // is_tight
@@ -2379,6 +2380,7 @@ fn item_to_event<'a>(item: Item, text: &'a str, allocs: &mut Allocations<'a>) ->
         }
         ItemBody::TaskListMarker(checked) => return Event::TaskListMarker(checked),
         ItemBody::Rule => return Event::Rule,
+        ItemBody::Shortcode(kind) => return Event::Shortcode(kind),
         ItemBody::Paragraph => Tag::Paragraph,
         ItemBody::Emphasis => Tag::Emphasis,
         ItemBody::Superscript => Tag::Superscript,

@@ -26,6 +26,7 @@ fn main() {
             Event::SoftBreak => println!("SoftBreak"),
             Event::HardBreak => println!("HardBreak"),
             Event::Rule => println!("Rule"),
+            Event::Shortcode(kind) => println!("Shortcode({:?})", kind),
         };
         event
     });

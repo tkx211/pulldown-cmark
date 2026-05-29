@@ -16,6 +16,7 @@ mod math;
 mod metadata_blocks;
 mod old_footnotes;
 mod regression;
+mod shortcodes;
 mod smart_punct;
 mod spec;
 mod strikethrough;
